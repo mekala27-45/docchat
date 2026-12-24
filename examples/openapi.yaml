@@ -1,0 +1,78 @@
+openapi: 3.1.0
+info:
+  title: Harbor Orders API
+  version: 1.0.0
+  description: |
+    Orders and customers for the Harbor storefront.
+    All amounts are integer cents.
+servers:
+  - url: https://api.harbor.example.com/v1
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Send a bearer token in the Authorization header.
+  schemas:
+    Error:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required: [code, message]
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      summary: List orders
+      tags: [orders]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, paid, shipped, cancelled]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 25
+      responses:
+        '200':
+          description: A page of orders
+        '401':
+          description: Missing or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: createOrder
+      summary: Create an order
+      tags: [orders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                customer_id:
+                  type: string
+                  format: uuid
+                note:
+                  type: string
+              required: [customer_id]
+            example:
+              customer_id: 00000000-0000-4000-8000-000000000000
+      responses:
+        '201':
+          description: Order created
+        '400':
+          description: Validation failed
